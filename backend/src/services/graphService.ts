@@ -223,6 +223,59 @@ console.log(`Found ${allFiles.length} JS/TS files${folder ? ` in /${folder}` : '
       folderGroups: folderGroupsArray 
     };
   }
+
+  public async buildGraphFromLocalPath(projectPath: string): Promise<FileGraph> {
+
+  console.log(`Building graph for local project: ${projectPath}`);
+
+  const allFiles = await this.findJSTSFiles(projectPath, projectPath);
+
+  const nodes: FileNode[] = allFiles.map(filePath => ({
+    id: filePath,
+    path: filePath,
+    label: path.basename(filePath),
+    language: filePath.endsWith('.ts') || filePath.endsWith('.tsx')
+      ? 'typescript'
+      : 'javascript',
+  }));
+
+  const edges: FileEdge[] = [];
+  let edgeIdCounter = 0;
+
+  for (const filePath of allFiles) {
+
+    const fullPath = path.join(projectPath, filePath);
+    const content = await fs.readFile(fullPath, 'utf-8');
+
+    const imports = parseService.parseImports(filePath, content);
+
+    for (const imp of imports) {
+
+      const resolvedPath = this.resolveImportPath(
+        filePath,
+        imp.importedPath,
+        allFiles
+      );
+
+      if (resolvedPath) {
+
+        edges.push({
+          id: `edge-${edgeIdCounter++}`,
+          source: filePath,
+          target: resolvedPath,
+          importType: imp.type,
+        });
+
+      }
+    }
+  }
+
+  return {
+    nodes,
+    edges,
+    folderGroups: []
+  };
+}
 }
 
 

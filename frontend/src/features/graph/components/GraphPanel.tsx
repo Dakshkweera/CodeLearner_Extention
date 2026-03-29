@@ -16,6 +16,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import { useAppStore } from '../../../shared/store/appStore';
 import { toPng } from 'html-to-image';
+import { getElkLayout } from "../utils/elkLayout";
 
 
 // Custom Node Component with Focus Button and HANDLES
@@ -92,6 +93,7 @@ const nodeTypes = {
 
 const GraphPanelContent = () => {
   const { graphData, setSelectedFile, setLoading, setError } = useAppStore();
+  console.log("GRAPH DATA:", graphData);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [searchTerm, setSearchTerm] = useState('');

@@ -7,6 +7,9 @@ import graphRoutes from './api/graph';
 import ragRoutes from './api/rag';
 import aiRoutes from './api/ai';
 import authRoutes from './api/auth';
+import localGraphRoutes from './api/localGraph';
+import dotenv from 'dotenv';
+import treeRoutes from "./api/tree";
 
 const app: Application = express();
 
@@ -52,8 +55,12 @@ console.log('Repo routes configured at /api/repo');
 app.use('/api/file', fileRoutes);
 app.use('/api/parse', parseRoutes);
 app.use('/api/graph', graphRoutes);
+app.use('/api/graph/local', localGraphRoutes);
+
 app.use('/api/rag', ragRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/auth', authRoutes);
+
+app.use("/api/tree", treeRoutes);
 
 export default app;

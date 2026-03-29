@@ -7,9 +7,10 @@ class DatabaseService {
   constructor() {
     this.pool = new Pool({
       connectionString: config.database.url,
-      ssl: {
-        rejectUnauthorized: false, // Required for Supabase
-      },
+      ssl:
+         config.nodeEnv === 'production'
+        ? { rejectUnauthorized: false }
+        : false,
     });
 
     console.log('✅ Database connection pool initialized');

@@ -1,9 +1,8 @@
-import { Router } from 'express';
-import { getGraph } from '../controllers/graphController';
+import express from "express";
+import { getLatestGraph } from "../controllers/localGraphController";
 
-const router = Router();
+const router = express.Router();
 
-// GET /api/graph?owner=octocat&name=Hello-World
-router.get('/', getGraph);
+router.get("/latest", getLatestGraph);
 
 export default router;

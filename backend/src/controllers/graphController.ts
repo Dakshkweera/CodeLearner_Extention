@@ -1,41 +1,44 @@
-import { Request, Response } from 'express';
-import graphService from '../services/graphService';
+import { Request, Response } from "express";
+import path from "path";
+import fs from "fs";
+
+let latestGraph: any = null;
 
 
-export const getGraph = async (req: Request, res: Response) => {
+// POST /api/graph/local
+export const generateGraph = async (req: Request, res: Response) => {
   try {
-    const { owner, name, folder } = req.query;
+    const { projectPath } = req.body;
 
-
-    if (!owner || !name) {
-      return res.status(400).json({
-        error: 'owner and name query parameters are required',
-      });
+    if (!projectPath) {
+      return res.status(400).json({ error: "projectPath required" });
     }
 
-    // ✅ Convert query params to proper types
-    const ownerStr = String(owner);
-    const nameStr = String(name);
-    const folderStr = folder ? String(folder) : undefined;
+    // dummy graph for now (replace with your real analyzer)
+    const graph = {
+      nodes: [
+        {
+          id: "index.ts",
+          path: "index.ts",
+          label: "index.ts",
+          language: "typescript"
+        }
+      ],
+      edges: []
+    };
 
-    console.log(`🏗️ Building graph for ${ownerStr}/${nameStr}${folderStr ? ` (folder: /${folderStr})` : ''}...`);
-    
-    // ✅ Pass folder to buildGraph
-    const graph = await graphService.buildGraph(ownerStr, nameStr, folderStr);
+    latestGraph = graph;
 
+    res.json({ graph });
 
-    return res.status(200).json({
-      owner: ownerStr,
-      name: nameStr,
-      folder: folderStr || null,
-      graph,
-      stats: {
-        totalFiles: graph.nodes.length,
-        totalImports: graph.edges.length,
-        analyzedFolder: folderStr ? `/${folderStr}` : 'entire repository',
-      },
-    });
-  } catch (error: any) {
-    return res.status(500).json({ error: error.message });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Graph generation failed" });
   }
+};
+
+
+// GET /api/graph/latest
+export const getLatestGraph = (req: Request, res: Response) => {
+  res.json({ graph: latestGraph });
 };

@@ -1,84 +1,95 @@
 import { useState } from 'react';
 import { useAppStore } from '../store/appStore';
 import { graphService } from '../../features/graph';
-
+import { useNavigate } from "react-router-dom";
 
 const Header = () => {
+  const navigate=useNavigate();
   const [url, setUrl] = useState('');
-  const [selectedFolder, setSelectedFolder] = useState(''); // ✅ Preset folders
-  const [customFolder, setCustomFolder] = useState(''); // ✅ NEW: Custom folder input
-  const { loading, setRepository, setError, setLoading } = useAppStore();
+  const [selectedFolder, setSelectedFolder] = useState('');
+  const [customFolder, setCustomFolder] = useState('');
 
+  const {
+    loading,
+    setRepository,
+    setError,
+    setLoading,
+    graphMode,
+    setGraphMode
+  } = useAppStore();
 
   const handleLoadRepo = async () => {
-    // Validate URL
+
     if (!url.trim()) {
       setError({ message: 'Please enter a GitHub URL', type: 'validation' });
       return;
     }
-
 
     if (!graphService.isValidGitHubUrl(url)) {
       setError({ message: 'Invalid GitHub URL format', type: 'validation' });
       return;
     }
 
-
-    // Parse URL
     const parsed = graphService.parseGitHubUrl(url);
     if (!parsed) return;
 
-    // ✅ NEW: Determine which folder to use
     const folderToAnalyze = selectedFolder === 'custom' ? customFolder : selectedFolder;
 
-
     try {
+
       setError(null);
       setLoading({ cloning: true });
 
+      console.log(
+        'Cloning repository:',
+        url,
+        folderToAnalyze ? `(folder: ${folderToAnalyze})` : ''
+      );
 
-      // Clone repository
-      console.log('Cloning repository:', url, folderToAnalyze ? `(folder: ${folderToAnalyze})` : '');
-      const cloneResult = await graphService.cloneRepository(url, folderToAnalyze); // ✅ UPDATED
+      const cloneResult = await graphService.cloneRepository(url, folderToAnalyze);
+
       console.log('Clone result:', cloneResult);
-
 
       if (!cloneResult.success) {
         throw new Error(cloneResult.error || 'Failed to clone repository');
       }
 
-
-      // Set repository in store
       setRepository({
         owner: parsed.owner,
         name: parsed.name,
         url: url,
       });
 
-
       setLoading({ cloning: false, loadingGraph: true });
 
+      const graphData = await graphService.getGraph(
+        parsed.owner,
+        parsed.name,
+        folderToAnalyze
+      );
 
-      // Load graph data
-      const graphData = await graphService.getGraph(parsed.owner, parsed.name, folderToAnalyze); // ✅ ADD folder parameter
-      
       useAppStore.setState({ graphData: graphData.graph });
+
       setLoading({ loadingGraph: false });
 
-
     } catch (error: any) {
-      setError({ message: error.message, type: 'api' });
-      setLoading({ cloning: false, loadingGraph: false });
-    }
-  };
 
+      setError({ message: error.message, type: 'api' });
+
+      setLoading({ cloning: false, loadingGraph: false });
+
+    }
+
+  };
 
   const isLoading = loading.cloning || loading.loadingGraph;
 
-
   return (
+
     <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
+
       <div className="flex items-center justify-between">
+
         {/* Logo */}
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
@@ -90,6 +101,7 @@ const Header = () => {
 
         {/* URL Input + Folder Selector */}
         <div className="flex items-center space-x-3 flex-1 max-w-3xl mx-8">
+
           <input
             type="text"
             value={url}
@@ -100,13 +112,13 @@ const Header = () => {
             className="flex-1 bg-gray-700 text-white px-4 py-2 rounded-lg border border-gray-600 focus:outline-none focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           />
 
-          {/* ✅ Folder Selector Dropdown */}
+          {/* Folder Selector */}
           <select
             value={selectedFolder}
             onChange={(e) => {
               setSelectedFolder(e.target.value);
               if (e.target.value !== 'custom') {
-                setCustomFolder(''); // Clear custom input when switching away
+                setCustomFolder('');
               }
             }}
             disabled={isLoading}
@@ -121,7 +133,8 @@ const Header = () => {
             <option value="custom">✏️ Custom...</option>
           </select>
 
-          {/* ✅ NEW: Custom Folder Input (only shows when "Custom" is selected) */}
+
+          {/* Custom Folder Input */}
           {selectedFolder === 'custom' && (
             <input
               type="text"
@@ -142,33 +155,69 @@ const Header = () => {
             {loading.loadingGraph && 'Loading Graph...'}
             {!isLoading && 'Load'}
           </button>
+
         </div>
 
 
-        {/* Stats (if repo loaded) */}
+        {/* Graph Mode Toggle */}
+        <div className="flex items-center gap-2 mr-6">
+
+          <button
+            onClick={() => navigate("/app")}
+            className={`px-3 py-1 rounded text-sm ${
+              graphMode === "dependency"
+                ? "bg-blue-600 text-white"
+                : "bg-gray-700 text-white"
+            }`}
+          >
+            Dependency Graph
+          </button>
+
+          <button
+            onClick={() => navigate("/folder")}
+            className={`px-3 py-1 rounded text-sm ${
+              graphMode === "tree"
+                ? "bg-blue-600 text-white"
+                : "bg-gray-700 text-white"
+            }`}
+          >
+            Folder Structure
+          </button>
+
+        </div>
+
+
+        {/* Repo Stats */}
         <div className="text-gray-400 text-sm">
+
           {useAppStore.getState().repository && (
             <span>
+
               {useAppStore.getState().repository?.owner}/
               {useAppStore.getState().repository?.name}
-              {/* ✅ Show analyzed folder */}
-              {(selectedFolder && selectedFolder !== 'custom') && (
+
+              {selectedFolder && selectedFolder !== 'custom' && (
                 <span className="text-blue-400 ml-2">
                   (/{selectedFolder})
                 </span>
               )}
+
               {selectedFolder === 'custom' && customFolder && (
                 <span className="text-blue-400 ml-2">
                   (/{customFolder})
                 </span>
               )}
+
             </span>
           )}
+
         </div>
+
       </div>
+
     </header>
+
   );
 };
-
 
 export default Header;

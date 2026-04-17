@@ -118,6 +118,40 @@ function scheduleGraphUpdate() {
 
 /*
 ========================================
+API Helpers
+========================================
+*/
+async function callGraphApi(projectPath: string): Promise<{ nodes: any[]; edges: any[] }> {
+	const response = await axios.post(
+		"http://localhost:5000/api/graph/local",
+		{ projectPath }
+	);
+	const graph = response.data.graph;
+	if (!graph) {
+		throw new Error("Invalid graph response from backend");
+	}
+	return graph;
+}
+
+async function callTreeApi(projectPath: string): Promise<{ nodes: any[]; edges: any[] }> {
+	const response = await axios.post(
+		"http://localhost:5000/api/tree/local",
+		{ projectPath }
+	);
+	let graph;
+	if (response.data.graph) {
+		graph = response.data.graph;
+	} else if (response.data.nodes && response.data.edges) {
+		graph = response.data;
+	}
+	if (!graph) {
+		throw new Error("Invalid tree response from backend");
+	}
+	return graph;
+}
+
+/*
+========================================
 Generate Dependency Graph
 ========================================
 */
@@ -136,23 +170,16 @@ async function generateGraph(openFrontend: boolean = true) {
 
 	try {
 
-		const response = await axios.post(
-			"http://localhost:5000/api/graph/local",
-			{ projectPath }
-		);
-
-		console.log("Dependency backend response:", response.data);
-
-		const graph = response.data.graph;
-
-		if (!graph) {
-			vscode.window.showErrorMessage("Invalid graph response from backend");
-			return;
-		}
+		// Generate both graph and tree so switching views works without re-running the extension
+		const [graph] = await Promise.all([
+			callGraphApi(projectPath),
+			callTreeApi(projectPath).catch((e) =>
+				console.warn("Tree generation in background failed:", e.message)
+			),
+		]);
 
 		console.log("Nodes:", graph.nodes.length);
 		console.log("Edges:", graph.edges.length);
-
 		console.log(`Graph updated with ${graph.nodes.length} nodes`);
 
 		if (openFrontend && !frontendOpened) {
@@ -199,34 +226,19 @@ async function generateTree() {
 
 	try {
 
-		const response = await axios.post(
-			"http://localhost:5000/api/tree/local",
-			{ projectPath }
-		);
+		// Generate both tree and graph so switching views works without re-running the extension
+		const [tree] = await Promise.all([
+			callTreeApi(projectPath),
+			callGraphApi(projectPath).catch((e) =>
+				console.warn("Graph generation in background failed:", e.message)
+			),
+		]);
 
-		console.log("Tree backend response:", response.data);
-
-		let graph;
-
-		if (response.data.graph) {
-			graph = response.data.graph;
-		} else if (response.data.nodes && response.data.edges) {
-			graph = response.data;
-		}
-
-		if (!graph) {
-			vscode.window.showErrorMessage(
-				"Invalid tree response from backend"
-			);
-			console.error("Tree response invalid:", response.data);
-			return;
-		}
-
-		console.log("Tree Nodes:", graph.nodes.length);
-		console.log("Tree Edges:", graph.edges.length);
+		console.log("Tree Nodes:", tree.nodes.length);
+		console.log("Tree Edges:", tree.edges.length);
 
 		vscode.window.showInformationMessage(
-			`Folder tree created: ${graph.nodes.length} folders/files`
+			`Folder tree created: ${tree.nodes.length} folders/files`
 		);
 
 		vscode.env.openExternal(

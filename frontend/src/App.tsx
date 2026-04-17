@@ -117,9 +117,11 @@ function App() {
         {/* Main App */}
         <Route path="/app" element={AppLayout} />
 
+        {/* Folder Tree */}
+        <Route path="/folder" element={<FolderTreePanel/>} />
+
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/app" replace />} />
-        <Route path="/folder" element={<FolderTreePanel/>} />
 
       </Routes>
     </BrowserRouter>
